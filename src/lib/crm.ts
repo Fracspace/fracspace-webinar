@@ -43,6 +43,7 @@ export async function sendLeadToCrm({
         name: name.trim(),
         mobile: Number(mobile10),
         email: email.trim().toLowerCase(),
+        "Payment status": paymentStatus,
         detail: paymentStatus,
       }),
       signal: AbortSignal.timeout(5000),
