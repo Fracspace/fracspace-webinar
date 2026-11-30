@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { normalizeIndianPhone } from "@/lib/phone";
 import { createPendingRegistration, setOrderId } from "@/lib/registrations";
 import { createOrder } from "@/lib/cashfree";
+import { sendLeadToCrm } from "@/lib/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +45,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Amount comes strictly from server environment variable
+    // Amount comes strictly from server environment variable (temporarily 1 INR for testing)
     const configuredPrice = process.env.WEBINAR_PRICE_INR;
-    const amountInr = configuredPrice ? parseFloat(configuredPrice) : 99.0;
+    const amountInr = configuredPrice ? parseFloat(configuredPrice) : 1.0;
 
     if (isNaN(amountInr) || amountInr <= 0) {
       console.error("Invalid WEBINAR_PRICE_INR configured:", configuredPrice);
@@ -87,20 +88,28 @@ export async function POST(request: NextRequest) {
       notifyUrl = notifyUrl.replace(/^http:\/\//i, "https://");
     }
 
-    // 3. Create Cashfree Order
-    const cfOrder = await createOrder({
-      orderId,
-      amountInr,
-      customer: {
-        customerId: `c_${normalizedPhone}`,
+    // 3. Create Cashfree Order and send lead to Neodove CRM in parallel
+    const [cfOrder] = await Promise.all([
+      createOrder({
+        orderId,
+        amountInr,
+        customer: {
+          customerId: `c_${normalizedPhone}`,
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phone: customerPhone10,
+        },
+        returnUrl,
+        notifyUrl,
+        note: `Registration for ${process.env.WEBINAR_TITLE || "Fracspace Webinar"}`,
+      }),
+      sendLeadToCrm({
         name: name.trim(),
+        mobile: customerPhone10,
         email: email.trim().toLowerCase(),
-        phone: customerPhone10,
-      },
-      returnUrl,
-      notifyUrl,
-      note: `Registration for ${process.env.WEBINAR_TITLE || "Fracspace Webinar"}`,
-    });
+        paymentStatus: "pending",
+      }),
+    ]);
 
     // 4. Update order_id on registration
     await setOrderId(registrationId, cfOrder.order_id);

@@ -9,6 +9,7 @@ import {
 } from "./registrations";
 import { sendWelcomeMessage } from "./whatsapp";
 import { sendConfirmationEmail } from "./email";
+import { sendLeadToCrm } from "./crm";
 
 export interface ConfirmPaymentResult {
   row: RegistrationRow | null;
@@ -56,6 +57,15 @@ export async function markPaidAndNotify({
       console.error(`Email notification failed for registration ${row.id}:`, message);
       await recordEmailError(row.id, message);
     }
+
+    // 3. Update Neodove CRM lead payment status to "completed"
+    await sendLeadToCrm({
+      name: row.name,
+      mobile: row.phone,
+      email: row.email,
+      paymentStatus: "completed",
+      isUpdate: true,
+    });
 
     return { row, alreadyPaid: false };
   }

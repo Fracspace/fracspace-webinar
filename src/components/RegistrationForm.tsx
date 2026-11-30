@@ -209,17 +209,30 @@ function RegistrationFormInner({
             <label htmlFor="lp-phone" className="text-xs sm:text-sm font-semibold text-[#1B1640]">
               WhatsApp number <span className="text-red-600">*</span>
             </label>
-            <input
-              id="lp-phone"
-              type="tel"
-              required
-              autoComplete="tel"
-              inputMode="tel"
-              placeholder="+91 98xxx xxxxx"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="lp-field h-[50px] px-3.5 rounded-xl border border-[#D8D2E6] text-base font-inherit bg-white text-[#1B1640] placeholder:text-[#9E9AA8] transition-colors"
-            />
+            <div className="flex items-center h-[50px] rounded-xl border border-[#D8D2E6] bg-white overflow-hidden focus-within:outline focus-within:outline-[3px] focus-within:outline-[#F59E0B] focus-within:outline-offset-1 transition-colors">
+              <span className="h-full px-3.5 flex items-center bg-[#F8F6FC] border-r border-[#D8D2E6] text-sm font-semibold text-[#1B1640] select-none">
+                +91
+              </span>
+              <input
+                id="lp-phone"
+                type="tel"
+                required
+                autoComplete="tel-national"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="98xxx xxxxx"
+                value={phone}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "");
+                  const normalized =
+                    digits.length > 10 && digits.startsWith("91")
+                      ? digits.slice(2, 12)
+                      : digits.slice(0, 10);
+                  setPhone(normalized);
+                }}
+                className="flex-1 h-full px-3.5 border-none outline-none text-base font-inherit bg-white text-[#1B1640] placeholder:text-[#9E9AA8]"
+              />
+            </div>
           </div>
 
           {/* Highlighted Payment Partner Notice */}
