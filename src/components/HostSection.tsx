@@ -18,7 +18,7 @@ export const HostSection: React.FC = () => {
             aria-hidden="true"
             className="absolute inset-y-5 -inset-x-5 rounded-[24px] bg-[#FDE7C4] pointer-events-none"
           />
-          <div className="relative aspect-[3/4] rounded-[24px] overflow-hidden shadow-[0_24px_50px_rgba(27,22,64,0.16)]">
+          <div className="relative aspect-[5/6] rounded-[24px] overflow-hidden shadow-[0_24px_50px_rgba(27,22,64,0.16)]">
             <Image
               src="/assets/unnath-host.jpg"
               alt="Unnath Reddy speaking at an event"

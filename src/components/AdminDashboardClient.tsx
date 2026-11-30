@@ -89,6 +89,8 @@ export const AdminDashboardClient: React.FC = () => {
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "paid" | "pending">("all");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   const loadRegistrations = useCallback(async () => {
     setLoadingData(true);
@@ -179,8 +181,19 @@ export const AdminDashboardClient: React.FC = () => {
 
   const filteredRegistrations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const fromTime = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
+    const toTime = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
+
     return registrations.filter((row) => {
       if (statusFilter !== "all" && row.status !== statusFilter) return false;
+
+      if (fromTime !== null || toTime !== null) {
+        const createdTime = new Date(row.created_at).getTime();
+        if (Number.isNaN(createdTime)) return false;
+        if (fromTime !== null && createdTime < fromTime) return false;
+        if (toTime !== null && createdTime > toTime) return false;
+      }
+
       if (!q) return true;
       return (
         row.name.toLowerCase().includes(q) ||
@@ -191,7 +204,7 @@ export const AdminDashboardClient: React.FC = () => {
         (row.payment_id && row.payment_id.toLowerCase().includes(q))
       );
     });
-  }, [registrations, searchQuery, statusFilter]);
+  }, [registrations, searchQuery, statusFilter, fromDate, toDate]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -498,7 +511,7 @@ export const AdminDashboardClient: React.FC = () => {
 
         {/* Search & Filter Bar */}
         <div className="bg-white rounded-2xl border border-[#EFE6D8] p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
-          <div className="relative flex-1 min-w-[240px]">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-[#6B6680] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -507,6 +520,47 @@ export const AdminDashboardClient: React.FC = () => {
               placeholder="Search by name, email, phone, order ID, or payment ID..."
               className="w-full h-[42px] pl-10 pr-4 rounded-xl border border-[#D8D2E6] text-sm bg-white text-[#1B1640] focus:outline-none focus:border-[#F59E0B]"
             />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="filter-from-date" className="text-xs font-semibold text-[#5B5670]">
+                From
+              </label>
+              <input
+                id="filter-from-date"
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="h-[38px] px-2.5 rounded-xl border border-[#D8D2E6] text-xs bg-white text-[#1B1640] focus:outline-none focus:border-[#F59E0B]"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="filter-to-date" className="text-xs font-semibold text-[#5B5670]">
+                To
+              </label>
+              <input
+                id="filter-to-date"
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="h-[38px] px-2.5 rounded-xl border border-[#D8D2E6] text-xs bg-white text-[#1B1640] focus:outline-none focus:border-[#F59E0B]"
+              />
+            </div>
+
+            {(fromDate || toDate) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFromDate("");
+                  setToDate("");
+                }}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-[#B45309] bg-[#FFF1DD] hover:bg-[#FDE7C4] border-none cursor-pointer transition-colors"
+              >
+                Clear dates
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
