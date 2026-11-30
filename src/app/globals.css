@@ -22,13 +22,34 @@ body {
 }
 
 /* Primary CTA Button effects */
+@keyframes lpCtaPulse {
+  0% {
+    border-color: rgba(251, 191, 36, 0.65);
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45), 0 0 0 0 rgba(245, 158, 11, 0.75);
+  }
+  60% {
+    border-color: rgba(252, 211, 77, 0.95);
+    box-shadow: 0 12px 34px rgba(245, 158, 11, 0.75), 0 0 0 10px rgba(245, 158, 11, 0);
+  }
+  100% {
+    border-color: rgba(251, 191, 36, 0.65);
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45), 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
 .lp-cta {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+  font-weight: 700 !important;
+  border: 1.5px solid rgba(251, 191, 36, 0.75) !important;
+  animation: lpCtaPulse 2.2s ease-out infinite;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .lp-cta:hover {
   transform: translateY(-2px);
   background-color: #FBBF24 !important;
+  border-color: #F59E0B !important;
+  animation: none;
+  box-shadow: 0 12px 32px rgba(245, 158, 11, 0.65), 0 0 0 4px rgba(245, 158, 11, 0.28) !important;
 }
 
 .lp-field:focus {
@@ -67,7 +88,8 @@ details.lp-acc[open] .lp-chev {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-tick {
+  .lp-tick,
+  .lp-cta {
     animation: none;
   }
 }

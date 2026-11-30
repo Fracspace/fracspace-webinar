@@ -255,7 +255,7 @@ function RegistrationFormInner({
           <button
             type="submit"
             disabled={isLoading}
-            className="lp-cta min-h-[56px] rounded-xl bg-[#F59E0B] text-[#1B1640] font-outfit font-semibold text-lg cursor-pointer border-none flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(245,158,11,0.25)] mt-1 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="min-h-[56px] rounded-xl bg-[#F59E0B] hover:bg-[#FBBF24] transition-colors text-[#1B1640] font-outfit font-semibold text-lg cursor-pointer border-none flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(245,158,11,0.25)] mt-1 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>
