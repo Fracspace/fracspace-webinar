@@ -1,20 +1,22 @@
 import "server-only";
 
-const DEFAULT_NEODOVE_CRM_URL =
-  "https://93e439f6-9449-4aae-ac0e-e15cf786d804.neodove.com/integration/custom/7a25883f-21d8-47a5-a2b3-cd0bf3387ea2/leads";
+const NEODOVE_BEFORE_PAYMENT_URL =
+  "https://93e439f6-9449-4aae-ac0e-e15cf786d804.neodove.com/integration/custom/8a3feeef-de57-4def-9cb1-8c2b6b694593/leads";
+
+const NEODOVE_AFTER_PAYMENT_URL =
+  "https://93e439f6-9449-4aae-ac0e-e15cf786d804.neodove.com/integration/custom/4d69a9c0-5b35-4fbb-a343-08141598307b/leads";
 
 export interface CrmLeadInput {
   name: string;
   mobile: string; // 10-digit or 91XXXXXXXXXX Indian mobile number
   email: string;
   paymentStatus: "pending" | "completed";
-  isUpdate?: boolean;
 }
 
 /**
- * Sends or updates registration form details in the Neodove CRM webhook.
- * - On initial registration: POST to /leads with detail = "pending"
- * - On payment completion: POST to /leads?update=true with detail = "completed"
+ * Sends registration form details to the respective Neodove CRM campaign:
+ * - Before payment (pending): NEODOVE_BEFORE_PAYMENT_URL
+ * - After payment (completed): NEODOVE_AFTER_PAYMENT_URL
  * Never throws so CRM outages or timeouts do not block payment checkout.
  */
 export async function sendLeadToCrm({
@@ -22,12 +24,11 @@ export async function sendLeadToCrm({
   mobile,
   email,
   paymentStatus,
-  isUpdate = false,
 }: CrmLeadInput): Promise<void> {
-  const baseUrl = (process.env.NEODOVE_CRM_URL || DEFAULT_NEODOVE_CRM_URL).trim();
-  const url = isUpdate
-    ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}update=true`
-    : baseUrl;
+  const url =
+    paymentStatus === "completed"
+      ? (process.env.NEODOVE_CRM_PAID_URL || NEODOVE_AFTER_PAYMENT_URL).trim()
+      : (process.env.NEODOVE_CRM_URL || NEODOVE_BEFORE_PAYMENT_URL).trim();
 
   // Ensure 10-digit numeric mobile
   const digits = mobile.replace(/\D/g, "");
@@ -46,14 +47,14 @@ export async function sendLeadToCrm({
         "Payment status": paymentStatus,
         detail: paymentStatus,
       }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       console.warn(`[CRM] Neodove (${paymentStatus}) returned status ${res.status}: ${text}`);
     } else {
-      console.log(`[CRM] Lead ${isUpdate ? "updated" : "sent"} (${paymentStatus}) for ${email}`);
+      console.log(`[CRM] Lead sent (${paymentStatus}) to Neodove for ${email}`);
     }
   } catch (err) {
     console.warn(`[CRM] Failed to send lead (${paymentStatus}) to Neodove:`, err);

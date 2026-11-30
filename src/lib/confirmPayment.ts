@@ -58,13 +58,12 @@ export async function markPaidAndNotify({
       await recordEmailError(row.id, message);
     }
 
-    // 3. Update Neodove CRM lead payment status to "completed"
+    // 3. Send paid lead to the post-payment Neodove CRM endpoint
     await sendLeadToCrm({
       name: row.name,
       mobile: row.phone,
       email: row.email,
       paymentStatus: "completed",
-      isUpdate: true,
     });
 
     return { row, alreadyPaid: false };
