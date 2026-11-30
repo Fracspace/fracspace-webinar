@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { normalizeIndianPhone } from "@/lib/phone";
 import { createPendingRegistration, setOrderId } from "@/lib/registrations";
 import { createOrder } from "@/lib/cashfree";
-import { sendLeadToCrm } from "@/lib/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -88,28 +87,20 @@ export async function POST(request: NextRequest) {
       notifyUrl = notifyUrl.replace(/^http:\/\//i, "https://");
     }
 
-    // 3. Create Cashfree Order and send lead to Neodove CRM in parallel
-    const [cfOrder] = await Promise.all([
-      createOrder({
-        orderId,
-        amountInr,
-        customer: {
-          customerId: `c_${normalizedPhone}`,
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          phone: customerPhone10,
-        },
-        returnUrl,
-        notifyUrl,
-        note: `Registration for ${process.env.WEBINAR_TITLE || "Fracspace Webinar"}`,
-      }),
-      sendLeadToCrm({
+    // 3. Create Cashfree Order
+    const cfOrder = await createOrder({
+      orderId,
+      amountInr,
+      customer: {
+        customerId: `c_${normalizedPhone}`,
         name: name.trim(),
-        mobile: customerPhone10,
         email: email.trim().toLowerCase(),
-        paymentStatus: "pending",
-      }),
-    ]);
+        phone: customerPhone10,
+      },
+      returnUrl,
+      notifyUrl,
+      note: `Registration for ${process.env.WEBINAR_TITLE || "Fracspace Webinar"}`,
+    });
 
     // 4. Update order_id on registration
     await setOrderId(registrationId, cfOrder.order_id);

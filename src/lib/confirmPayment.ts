@@ -33,38 +33,43 @@ export async function markPaidAndNotify({
   const row = await markPaidOnce({ orderId, paymentId });
 
   if (row) {
-    // 1. Send WhatsApp Welcome Message
-    try {
-      await sendWelcomeMessage({ phone: row.phone, name: row.name });
-      await recordWhatsappSent(row.id);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(`WhatsApp notification failed for registration ${row.id}:`, message);
-      await recordWhatsappError(row.id, message);
-    }
-
-    // 2. Send Confirmation Email with WhatsApp Community Link
-    try {
-      await sendConfirmationEmail({
-        email: row.email,
+    // Dispatch WhatsApp, Confirmation Email, and Paid CRM lead in parallel
+    await Promise.allSettled([
+      (async () => {
+        try {
+          await sendWelcomeMessage({ phone: row.phone, name: row.name });
+          await recordWhatsappSent(row.id);
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
+          console.error(`WhatsApp notification failed for registration ${row.id}:`, message);
+          await recordWhatsappError(row.id, message);
+        }
+      })(),
+      (async () => {
+        try {
+          await sendConfirmationEmail({
+            email: row.email,
+            name: row.name,
+            amountInr:
+              typeof row.amount_inr === "number"
+                ? row.amount_inr
+                : parseFloat(String(row.amount_inr)),
+            orderId: row.order_id || row.id,
+          });
+          await recordEmailSent(row.id);
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
+          console.error(`Email notification failed for registration ${row.id}:`, message);
+          await recordEmailError(row.id, message);
+        }
+      })(),
+      sendLeadToCrm({
         name: row.name,
-        amountInr: typeof row.amount_inr === "number" ? row.amount_inr : parseFloat(String(row.amount_inr)),
-        orderId: row.order_id || row.id,
-      });
-      await recordEmailSent(row.id);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(`Email notification failed for registration ${row.id}:`, message);
-      await recordEmailError(row.id, message);
-    }
-
-    // 3. Send paid lead to the post-payment Neodove CRM endpoint
-    await sendLeadToCrm({
-      name: row.name,
-      mobile: row.phone,
-      email: row.email,
-      paymentStatus: "completed",
-    });
+        mobile: row.phone,
+        email: row.email,
+        paymentStatus: "completed",
+      }),
+    ]);
 
     return { row, alreadyPaid: false };
   }

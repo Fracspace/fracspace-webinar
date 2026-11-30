@@ -94,41 +94,76 @@ function RegistrationFormInner({
 
       const { orderId, paymentSessionId, mode } = data;
 
-      // 2. Ensure Cashfree SDK is initialized
-      if (!window.Cashfree) {
-        throw new Error("Payment gateway SDK is loading. Please click pay again in a moment.");
-      }
-
-      const cashfreeInstance = window.Cashfree({
-        mode: mode === "production" ? "production" : "sandbox",
-      });
-
-      // 3. Open Cashfree JS SDK v3 Checkout Modal with prefilled customer details
-      const checkoutResult = await cashfreeInstance.checkout({
-        paymentSessionId: paymentSessionId,
-        redirectTarget: "_modal",
-      });
-
-      if (checkoutResult?.error) {
-        throw new Error(checkoutResult.error.message || "Payment checkout failed.");
-      }
-
-      // 4. Verify payment with backend, update DB status, and get community link
-      const verifyRes = await fetch("/api/verify-payment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId }),
-      });
-
-      const verifyData = await verifyRes.json();
-
-      if (verifyData.paid || verifyData.success || verifyData.status === "PAID") {
-        if (verifyData.communityLink) {
-          setWhatsappCommunityLink(verifyData.communityLink);
+      // Track unpaid checkout in case user closes the tab before completing payment
+      let paymentCompleted = false;
+      const sendPendingCrmBeacon = () => {
+        if (paymentCompleted) return;
+        const payload = JSON.stringify({
+          orderId,
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+        });
+        if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+          navigator.sendBeacon(
+            "/api/crm-pending",
+            new Blob([payload], { type: "application/json" })
+          );
         }
-        setStatus("success");
-      } else {
-        setStatus("failure");
+      };
+      window.addEventListener("pagehide", sendPendingCrmBeacon);
+
+      try {
+        // 2. Ensure Cashfree SDK is initialized
+        if (!window.Cashfree) {
+          throw new Error("Payment gateway SDK is loading. Please click pay again in a moment.");
+        }
+
+        const cashfreeInstance = window.Cashfree({
+          mode: mode === "production" ? "production" : "sandbox",
+        });
+
+        // 3. Open Cashfree JS SDK v3 Checkout Modal with prefilled customer details
+        const checkoutResult = await cashfreeInstance.checkout({
+          paymentSessionId: paymentSessionId,
+          redirectTarget: "_modal",
+        });
+
+        if (checkoutResult?.error) {
+          fetch("/api/crm-pending", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderId }),
+          }).catch(() => {});
+          throw new Error(checkoutResult.error.message || "Payment checkout failed.");
+        }
+
+        // 4. Verify payment with backend, update DB status, and get community link
+        const verifyRes = await fetch("/api/verify-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId }),
+        });
+
+        const verifyData = await verifyRes.json();
+
+        if (verifyData.paid || verifyData.success || verifyData.status === "PAID") {
+          paymentCompleted = true;
+          if (verifyData.communityLink) {
+            setWhatsappCommunityLink(verifyData.communityLink);
+          }
+          setStatus("success");
+        } else {
+          // User closed modal or payment did not succeed -> send to unpaid/pre-reg CRM
+          fetch("/api/crm-pending", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderId }),
+          }).catch(() => {});
+          setStatus("failure");
+        }
+      } finally {
+        window.removeEventListener("pagehide", sendPendingCrmBeacon);
       }
     } catch (err: unknown) {
       console.error("Payment error:", err);
@@ -302,7 +337,7 @@ function RegistrationFormInner({
             href={whatsappCommunityLink || WEBINAR_CONFIG.whatsappCommunityLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="lp-cta flex items-center justify-center gap-2.5 w-full min-h-[54px] rounded-xl bg-[#25D366] text-[#0B2E1A] font-outfit font-bold text-base shadow-md cursor-pointer no-underline mt-2"
+            className="lp-cta-green flex items-center justify-center gap-2.5 w-full min-h-[54px] rounded-xl bg-[#25D366] text-[#0B2E1A] font-outfit font-bold text-base shadow-md cursor-pointer no-underline mt-2"
           >
             Join the WhatsApp Community
           </a>
