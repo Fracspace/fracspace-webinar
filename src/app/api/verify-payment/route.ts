@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSuccessfulPayment } from "@/lib/cashfree";
 import { markPaidAndNotify } from "@/lib/confirmPayment";
+import { getRegistration } from "@/lib/registrations";
+import { sendLeadToCrm } from "@/lib/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,15 @@ export async function POST(request: NextRequest) {
     const payment = await getSuccessfulPayment(orderId, expectedAmount);
 
     if (!payment) {
+      const row = await getRegistration(orderId);
+      if (row && row.status !== "paid") {
+        await sendLeadToCrm({
+          name: row.name,
+          mobile: row.phone,
+          email: row.email,
+          paymentStatus: "pending",
+        });
+      }
       return NextResponse.json({
         paid: false,
       });

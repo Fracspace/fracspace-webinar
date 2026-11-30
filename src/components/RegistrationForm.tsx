@@ -94,10 +94,33 @@ function RegistrationFormInner({
 
       const { orderId, paymentSessionId, mode } = data;
 
-      // Track unpaid checkout in case user closes the tab before completing payment
+      // Track unpaid checkout so cancelled/closed/abandoned checkouts go to pre-reg CRM
       let paymentCompleted = false;
+      let crmPendingSent = false;
+
+      const notifyPendingCrm = async () => {
+        if (paymentCompleted || crmPendingSent) return;
+        crmPendingSent = true;
+        try {
+          await fetch("/api/crm-pending", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            keepalive: true,
+            body: JSON.stringify({
+              orderId,
+              name: name.trim(),
+              email: email.trim(),
+              phone: phone.trim(),
+            }),
+          });
+        } catch {
+          // Ignore network errors
+        }
+      };
+
       const sendPendingCrmBeacon = () => {
-        if (paymentCompleted) return;
+        if (paymentCompleted || crmPendingSent) return;
+        crmPendingSent = true;
         const payload = JSON.stringify({
           orderId,
           name: name.trim(),
@@ -130,11 +153,7 @@ function RegistrationFormInner({
         });
 
         if (checkoutResult?.error) {
-          fetch("/api/crm-pending", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ orderId }),
-          }).catch(() => {});
+          await notifyPendingCrm();
           throw new Error(checkoutResult.error.message || "Payment checkout failed.");
         }
 
@@ -154,14 +173,13 @@ function RegistrationFormInner({
           }
           setStatus("success");
         } else {
-          // User closed modal or payment did not succeed -> send to unpaid/pre-reg CRM
-          fetch("/api/crm-pending", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ orderId }),
-          }).catch(() => {});
+          // verify-payment already dispatches pending CRM server-side when !payment
+          crmPendingSent = true;
           setStatus("failure");
         }
+      } catch (checkoutErr) {
+        await notifyPendingCrm();
+        throw checkoutErr;
       } finally {
         window.removeEventListener("pagehide", sendPendingCrmBeacon);
       }
