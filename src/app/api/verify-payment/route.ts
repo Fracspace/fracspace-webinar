@@ -19,9 +19,9 @@ export async function POST(request: NextRequest) {
 
     const { orderId } = body;
 
-    // Check configured expected price (temporarily 1 INR for testing)
+    // Check configured expected price
     const configuredPrice = process.env.WEBINAR_PRICE_INR;
-    const expectedAmount = configuredPrice ? parseFloat(configuredPrice) : 1.0;
+    const expectedAmount = configuredPrice ? parseFloat(configuredPrice) : 99.0;
 
     // 1. Check with Cashfree API directly (never trust the browser)
     const payment = await getSuccessfulPayment(orderId, expectedAmount);

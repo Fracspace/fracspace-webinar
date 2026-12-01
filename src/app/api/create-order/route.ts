@@ -44,9 +44,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Amount comes strictly from server environment variable (temporarily 1 INR for testing)
+    // Amount comes strictly from server environment variable
     const configuredPrice = process.env.WEBINAR_PRICE_INR;
-    const amountInr = configuredPrice ? parseFloat(configuredPrice) : 1.0;
+    const amountInr = configuredPrice ? parseFloat(configuredPrice) : 99.0;
 
     if (isNaN(amountInr) || amountInr <= 0) {
       console.error("Invalid WEBINAR_PRICE_INR configured:", configuredPrice);
