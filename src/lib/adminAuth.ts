@@ -2,7 +2,17 @@ import "server-only";
 import crypto from "crypto";
 import { cookies } from "next/headers";
 
-export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "vishnu@fracspace.com").trim().toLowerCase();
+const DEFAULT_ADMIN_EMAILS = ["vishnu@fracspace.com", "vivekananda@fracspace.com"];
+
+export const ADMIN_EMAILS: string[] = (
+  process.env.ADMIN_EMAILS ||
+  process.env.ADMIN_EMAIL ||
+  DEFAULT_ADMIN_EMAILS.join(",")
+)
+  .split(",")
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+
 export const OTP_COOKIE_NAME = "fs_admin_otp_challenge";
 export const SESSION_COOKIE_NAME = "fs_admin_session";
 
@@ -30,7 +40,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function isAllowedAdminEmail(email: string): boolean {
-  return email.trim().toLowerCase() === ADMIN_EMAIL;
+  return ADMIN_EMAILS.includes(email.trim().toLowerCase());
 }
 
 export function createOtpChallenge(email: string): { otp: string; token: string } {
